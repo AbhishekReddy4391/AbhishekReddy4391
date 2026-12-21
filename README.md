@@ -48,36 +48,27 @@ Every platform I lead uses the same layered reference architecture. Governance i
 ```mermaid
 flowchart TB
     subgraph EXP["Experience and channels"]
-        direction TB
-        E1["Executive assistants<br/>Salesforce Agentforce"]
-        E2["Contact center, portals<br/>Amazon Connect, Pega"]
-        EG["Identity and data class<br/>travel with every request"]
+        direction LR
+        E1["Agentforce<br/>executive<br/>assistants"] --- E2["Amazon<br/>Connect, Pega,<br/>and portals"] --- EG["Identity and<br/>data class on<br/>every request"]
     end
     subgraph ORC["Agent orchestration"]
-        direction TB
-        O1["Coordinator and specialist<br/>agents, A2A task contracts"]
-        O2["MCP tool servers<br/>Jira, GitLab, SAP, AWS"]
-        OG["Human approval gates,<br/>scoped tool credentials"]
+        direction LR
+        O1["Coordinator<br/>agents and<br/>specialists"] --- O2["A2A task<br/>contracts and<br/>MCP tools"] --- OG["Human<br/>approval gates,<br/>scoped access"]
     end
     subgraph MOD["Models and retrieval"]
-        direction TB
-        M1["AI gateway and router<br/>Claude, Llama, Gemini"]
-        M2["Two tier cache,<br/>hybrid retrieval"]
-        MG["PII and PHI redaction,<br/>Guardrails, Cedar policy"]
+        direction LR
+        M1["Model router<br/>Claude, Llama,<br/>Gemini"] --- M2["Two tier<br/>cache, hybrid<br/>retrieval"] --- MG["Redaction,<br/>Guardrails,<br/>Cedar policy"]
     end
     subgraph DAT["Data and integration"]
-        direction TB
-        D1["Snowflake, Databricks,<br/>MSK, Flink, Iceberg"]
-        D2["Systems of record<br/>EHR, SAP, ServiceNow"]
-        DG["Row access policies,<br/>validated citations"]
+        direction LR
+        D1["Snowflake,<br/>Databricks,<br/>MSK, Flink"] --- D2["EHR, SAP,<br/>ServiceNow<br/>stay the record"] --- DG["Row access<br/>policies,<br/>cited answers"]
     end
     subgraph PLT["Platform and infrastructure"]
-        direction TB
-        P1["Terraform, GitOps, EKS,<br/>commercial and GovCloud"]
-        P2["GPU clusters,<br/>InfiniBand, RoCE"]
-        PG["Signed images, SBOMs,<br/>OPA, Object Lock audit"]
+        direction LR
+        P1["Terraform,<br/>GitOps, EKS,<br/>GovCloud"] --- P2["GPU clusters,<br/>InfiniBand,<br/>RoCE"] --- PG["Signed images,<br/>SBOMs, OPA,<br/>Object Lock"]
     end
     EXP --> ORC --> MOD --> DAT --> PLT
+    linkStyle 0,1,2,3,4,5,6,7,8,9 stroke-width:0px
     classDef gov fill:#FFF4E5,stroke:#D97706,color:#7C2D12
     class EG,OG,MG,DG,PG gov
 ```
@@ -120,25 +111,22 @@ Each stage's output is the required input to the next, and the platform enforces
 flowchart LR
     subgraph DEF["Define"]
         direction TB
-        S1["1 PRD and user stories<br/>gate: PRD approval"] --> S2["2 Architecture design"]
-        S2 --> S3["3 Monolith or services<br/>gate: architecture<br/>approval"]
-        S3 --> S4["4 OpenAPI contract"]
+        S1["1 PRD and<br/>user stories"] --> S2["2 Solution<br/>architecture"] --> S3["3 Monolith or<br/>microservices"] --> S4["4 OpenAPI<br/>contract"]
     end
     subgraph BLD["Build and verify"]
         direction TB
-        S5["5 Development<br/>Cursor, Claude Code"] --> S6["6 Unit tests<br/>gate: test coverage"]
-        S6 --> S7["7 Security scanning<br/>Snyk, Semgrep, Trivy<br/>findings return to 5"]
-        S7 --> S8["8 Source publication<br/>gate: merge approval"]
+        S5["5 Build with<br/>Cursor and<br/>Claude Code"] --> S6["6 Unit tests,<br/>coverage gate"] --> S7["7 Security<br/>scans: Snyk,<br/>Semgrep, Trivy"] --> S8["8 Source<br/>publication"]
     end
     subgraph SHP["Deploy and release"]
         direction TB
-        S9["9 Terraform, FinOps<br/>gate: budget approval"] --> S10["10 Integration and<br/>load tests<br/>gate: UAT approval"]
-        S10 --> S11["11 Signed release<br/>promotion, gate:<br/>production approval"]
+        S9["9 Terraform<br/>and FinOps"] --> S10["10 Integration<br/>and load tests"] --> S11["11 Signed<br/>release to<br/>production"]
     end
     DEF --> BLD --> SHP
+    classDef gate fill:#FFF4E5,stroke:#D97706,color:#7C2D12
+    class S1,S3,S8,S9,S10,S11 gate
 ```
 
-<sub>Security findings and failed integration or load tests loop back to development, so every downstream stage reruns.</sub>
+<sub>Amber stages end in a named human approval: PRD, architecture, merge, budget, user acceptance, and production. Security findings and failed integration or load tests loop back to development, so every downstream stage reruns.</sub>
 
 <details>
 <summary><b>AppForge architecture and design decisions</b></summary>
@@ -187,13 +175,11 @@ I own the governance framework that every RTS AI solution inherits. It is implem
 flowchart TB
     subgraph IN["Before the model: classify, redact, authorize"]
         direction LR
-        A["Calling solution<br/>with data class"] --> B["1 Preprocessing<br/>PII and PHI redaction,<br/>template check"]
-        B --> C["2 Model gateway<br/>Cedar policy, quotas,<br/>routing"]
+        A["Calling app<br/>with data<br/>classification"] --> B["1 Redact PII<br/>and PHI, check<br/>the template"] --> C["2 Gateway<br/>Cedar policy,<br/>quotas, routing"]
     end
     subgraph OUT["Model call and response: execute, validate, record"]
         direction LR
-        D["3 Model execution<br/>Bedrock in GovCloud,<br/>Azure or Vertex AI,<br/>self hosted vLLM"] --> E["4 Postprocessing<br/>Guardrails, JSON<br/>schema, PII rescan"]
-        E --> F[("5 Audit<br/>hash chained records,<br/>Object Lock, Splunk")]
+        D["3 Model call<br/>Bedrock,<br/>Azure, Vertex,<br/>or vLLM"] --> E["4 Guardrails,<br/>JSON schema,<br/>PII rescan"] --> F[("5 Audit<br/>hash chained,<br/>Object Lock,<br/>Splunk")]
     end
     IN --> OUT
 ```
@@ -219,24 +205,20 @@ CloudSensAI is a streaming system first and an AI system second. It complements 
 ```mermaid
 flowchart TB
     subgraph SRC["1 Collect: existing tools stay in place"]
-        direction TB
-        A1["Telemetry<br/>OpenTelemetry,<br/>eBPF, Prometheus,<br/>CloudWatch"]
-        A2["Logs and APM<br/>Splunk, Datadog,<br/>Dynatrace,<br/>LogicMonitor"]
-        A3["SAP<br/>Focused Run,<br/>Solution Manager,<br/>Threat Detection"]
-        A4["ITSM and audit<br/>ServiceNow,<br/>CloudTrail"]
+        direction LR
+        A1["OpenTelemetry<br/>eBPF and<br/>Prometheus"] --- A2["Splunk,<br/>Datadog,<br/>Dynatrace"] --- A3["SAP Focused<br/>Run, Solution<br/>Manager"] --- A4["CloudWatch,<br/>CloudTrail,<br/>ServiceNow"]
     end
     subgraph STR["2 Stream and govern"]
         direction LR
-        K["Amazon MSK<br/>replayable<br/>backbone"] --> F["Managed Flink<br/>Unified Data Model,<br/>redaction, enrichment,<br/>dedupe"]
-        F --> L[("Iceberg lake,<br/>OpenSearch,<br/>Neptune topology")]
+        K["Amazon MSK<br/>replayable<br/>backbone"] --> F["Managed Flink<br/>data model,<br/>redaction,<br/>enrichment"] --> L[("Iceberg,<br/>OpenSearch,<br/>Neptune")]
     end
     subgraph ACT["3 Explain and act"]
         direction LR
-        ML["Incident intelligence<br/>HDBSCAN clusters,<br/>LSTM correlation,<br/>XGBoost triage"] --> R["Grounded RCA<br/>Bedrock and<br/>Step Functions,<br/>cited evidence"]
-        R --> H{{"Human approval,<br/>then ServiceNow<br/>guided remediation"}}
-        H -.->|"operator feedback<br/>becomes labels"| ML
+        ML["Incident ML<br/>HDBSCAN,<br/>LSTM,<br/>XGBoost"] --> R["Grounded RCA<br/>Bedrock, cited<br/>evidence"] --> H{{"Human<br/>approval, then<br/>ServiceNow"}}
+        H -.->|"feedback<br/>as labels"| ML
     end
     SRC --> STR --> ACT
+    linkStyle 0,1,2 stroke-width:0px
 ```
 
 <details>
@@ -273,17 +255,18 @@ FinIQ gives CFOs, CIOs, and market leaders of an enterprise client one conversat
 
 ```mermaid
 flowchart TB
-    SF["Salesforce Agentforce<br/>executive conversation,<br/>identity, CRM, Data 360"]
-    SF -->|"versioned task contract<br/>carrying user identity"| CO["FinIQ coordinator on Bedrock AgentCore<br/>API Gateway, EventBridge, SQS, Step Functions"]
-    CO --> SP1["Client and market<br/>specialists"]
-    CO --> SP2["Financial and portfolio<br/>specialists"]
-    SP1 --> DQ[("Snowflake semantic views,<br/>row access policies,<br/>guarded text to SQL")]
+    SF["Salesforce<br/>Agentforce<br/>executive chat"]
+    SF -->|"task contract<br/>with identity"| GW["API Gateway,<br/>EventBridge,<br/>SQS, Step<br/>Functions"]
+    GW --> CO["FinIQ<br/>coordinator on<br/>Bedrock<br/>AgentCore"]
+    CO --> SP1["Client and<br/>market<br/>specialists"]
+    CO --> SP2["Financial and<br/>portfolio<br/>specialists"]
+    SP1 --> DQ[("Snowflake<br/>semantic<br/>views and row<br/>policies")]
     SP2 --> DQ
-    SP2 --> CI["Code Interpreter<br/>deterministic calculations"]
-    DQ --> V{{"Source, citation and<br/>number validation"}}
+    SP2 --> CI["Code<br/>Interpreter<br/>calculations"]
+    DQ --> V{{"Source and<br/>number<br/>validation"}}
     CI --> V
-    V --> EV[("Evidence in<br/>DynamoDB and S3")]
-    V -.->|"validated answer"| SF
+    V --> EV[("Evidence in<br/>DynamoDB<br/>and S3")]
+    V -.->|"validated<br/>answer"| SF
 ```
 
 - **Separate computing from writing.** An early lesson was that asking a model to calculate and summarize in one step produces unreliable figures. In FinIQ, numbers are computed in code and the model only explains computed values. Market summaries are capped at 250 words and drafted from those values.
@@ -310,22 +293,25 @@ Helios is a target architecture for running large AI infrastructure as one syste
 ```mermaid
 flowchart TB
     subgraph EDGE["Data center edge"]
-        direction TB
-        G["GPU nodes<br/>NVIDIA DCGM"]
-        N["InfiniBand UFM<br/>and RoCE switches"]
-        P["Power, UPS, liquid<br/>cooling and DCIM"]
+        G["GPU nodes,<br/>NVIDIA DCGM"]
+        N["InfiniBand<br/>UFM, RoCE"]
+        P["Power, UPS,<br/>cooling, DCIM"]
+        OT["Edge<br/>OpenTelemetry<br/>collectors"]
+        G --> OT
+        N --> OT
+        P --> OT
     end
-    EDGE -->|"edge OpenTelemetry<br/>collectors over<br/>Direct Connect"| MSK["Amazon MSK<br/>telemetry streams"]
-    MSK --> FL["Managed Flink<br/>stream processing"]
-    FL --> TS[("Timestream<br/>hot telemetry")]
-    FL --> IC[("S3 and Iceberg<br/>history")]
-    FL --> AU[("Aurora asset<br/>and vendor data")]
+    OT -->|"Direct<br/>Connect"| MSK["Amazon MSK<br/>telemetry"]
+    MSK --> FL["Managed Flink<br/>stream<br/>processing"]
+    FL --> TS[("Timestream<br/>hot data")]
+    FL --> IC[("S3 and<br/>Iceberg<br/>history")]
+    FL --> AU[("Aurora<br/>asset and<br/>vendor data")]
     TS --> SM
     IC --> SM
-    AU --> SM["SageMaker models<br/>capacity forecasts,<br/>hardware and fabric<br/>failure prediction,<br/>thermal and power<br/>placement scores"]
-    SM --> OP["Helios operator"]
-    SM --> UI["Grafana, QuickSight<br/>and Helios agents"]
-    OP --> K8["Kubernetes scheduler<br/>PyTorch and vLLM<br/>workloads"]
+    AU --> SM["SageMaker<br/>capacity,<br/>failure, and<br/>placement<br/>models"]
+    SM --> OP["Helios<br/>operator"]
+    SM --> UI["Grafana,<br/>QuickSight,<br/>agents"]
+    OP --> K8["Kubernetes<br/>scheduler<br/>PyTorch, vLLM"]
 ```
 
 - **Capabilities:** capacity forecasting, predictive hardware and fabric health, congestion analysis, thermal and power aware workload placement, SLA governance, PUE (Power Usage Effectiveness) tracking, and vendor total cost of ownership analysis.
@@ -455,12 +441,12 @@ An end-to-end, multi-cloud AI financial assistant for a public industrial REIT (
 
 ```mermaid
 flowchart TB
-    U(["Executive user"]) --> S["Streamlit web app"]
-    S --> M["SageMaker endpoints<br/>regression and<br/>classification"]
-    S --> A["Vertex AI Gemini agent<br/>function calling"]
+    U(["Executive<br/>user"]) --> S["Streamlit<br/>web app"]
+    S --> A["Vertex AI<br/>Gemini agent<br/>with tools"]
+    S --> M["SageMaker<br/>endpoints:<br/>regression,<br/>classification"]
     A --> P[("Supabase<br/>Postgres")]
     A --> E["SEC EDGAR<br/>XBRL facts"]
-    A --> D[("Databricks SQL<br/>and Genie")]
+    A --> D[("Databricks<br/>SQL, Genie")]
     A --> B["Bedrock<br/>Claude Haiku"]
 ```
 
